@@ -1,0 +1,14 @@
+@startuml
+!theme plain
+title Диаграмма развертывания
+
+actor "Пользователь" as User
+
+node "Веб-браузер" {
+  component "HTML/CSS/JS" as Frontend
+  component "JavaScript VM" as JSVM
+}
+
+User --> Frontend : использует
+Frontend --> JSVM : выполняется в
+@enduml

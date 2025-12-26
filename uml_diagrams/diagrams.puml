@@ -1,0 +1,601 @@
+# UML Диаграммы для проекта "Цифровой Двойник ОЗУ с алгоритмом March C- и Визуализацией"
+
+## 1. Диаграмма классов (Class Diagram)
+
+@startuml
+package "Цифровой Двойник ОЗУ" {
+  class DigitalTwinRAM {
+    -memory: Array
+    -size: int
+    -status: string
+    -timestamp: int
+    -testLog: Array
+    -stuckBits: Object
+    +constructor(size: int)
+    +read(address: int): int
+    +write(address: int, value: int): boolean
+    +fill(pattern: int, start: int, end: int): void
+    +fillWithAddresses(): void
+    +getMemoryDump(start: int, length: int): string
+    +marchCTest(): Promise<Object>
+    +logTestStep(stepDescription: string): void
+    +logError(errorDescription: string): void
+    +getStatus(): Object
+    +reset(): void
+    +simulateFailure(address: int, failureValue: int): void
+    +simulateStuckBitFailure(address: int, bitPosition: int, stuckAt: int): void
+  }
+
+  class VisualizationManager {
+    +updateVisualization(): void
+    +highlightCell(address: int, state: string): void
+    +clearHighlights(): void
+  }
+
+  class UIController {
+    +showPage(pageIndex: int): void
+    +goToNextPage(): void
+    +goToPrevPage(): void
+    +handleSwipe(): void
+  }
+
+  class TestLogger {
+    +logTestStep(stepDescription: string): void
+    +logError(errorDescription: string): void
+    +displayTestResults(result: Object): void
+  }
+
+  DigitalTwinRAM ||--|| VisualizationManager : uses
+  UIController ||--|| DigitalTwinRAM : controls
+  DigitalTwinRAM ||--|| TestLogger : logs
+}
+@enduml
+
+## 2. Расширенная диаграмма классов (Class Diagram)
+
+@startuml
+package "Цифровой Двойник ОЗУ" {
+  class DigitalTwinRAM {
+    -memory: Array
+    -size: int
+    -status: string
+    -timestamp: int
+    -testLog: Array
+    -stuckBits: Object
+    +constructor(size: int)
+    +read(address: int): int
+    +write(address: int, value: int): boolean
+    +fill(pattern: int, start: int, end: int): void
+    +fillWithAddresses(): void
+    +getMemoryDump(start: int, length: int): string
+    +marchCTest(): Promise<Object>
+    +logTestStep(stepDescription: string): void
+    +logError(errorDescription: string): void
+    +getStatus(): Object
+    +reset(): void
+    +simulateFailure(address: int, failureValue: int): void
+    +simulateStuckBitFailure(address: int, bitPosition: int, stuckAt: int): void
+  }
+
+  class VisualizationManager {
+    +updateVisualization(): void
+    +highlightCell(address: int, state: string): void
+    +clearHighlights(): void
+  }
+
+  class UIController {
+    +showPage(pageIndex: int): void
+    +goToNextPage(): void
+    +goToPrevPage(): void
+    +handleSwipe(): void
+  }
+
+  class TestLogger {
+    +logTestStep(stepDescription: string): void
+    +logError(errorDescription: string): void
+    +displayTestResults(result: Object): void
+  }
+
+  class InputValidator {
+    +validatePositiveInteger(inputElement: HTMLElement, defaultValue: int, maxValue: int): int
+    +validateInput(inputElement: HTMLElement, maxValue: int): void
+  }
+
+  class ParticleManager {
+    +createParticles(containerId: string, count: int): void
+  }
+
+  DigitalTwinRAM ||--|| VisualizationManager : uses
+  DigitalTwinRAM ||--|| TestLogger : logs
+  UIController ||--|| DigitalTwinRAM : controls
+  UIController ||--|| InputValidator : validates
+  UIController ||--|| ParticleManager : manages
+  VisualizationManager ||--|| ParticleManager : uses
+}
+@enduml
+
+## 3. Диаграмма последовательности (Sequence Diagram) - Инициализация памяти
+
+@startuml
+title Инициализация памяти
+
+actor "Пользователь" as User
+participant "UIController" as UI
+participant "DigitalTwinRAM" as RAM
+participant "VisualizationManager" as VM
+
+User -> UI: Нажимает кнопку "Инициализировать ОЗУ"
+UI -> RAM: Создает новый DigitalTwinRAM(size)
+RAM -> RAM: Инициализирует массив памяти
+RAM -> RAM: Устанавливает начальное состояние
+UI -> RAM: Вызывает reset()
+RAM -> RAM: Сбрасывает состояние в начальное
+UI -> VM: Вызывает updateVisualization()
+VM -> VM: Обновляет визуальное представление ячеек
+VM -> UI: Возвращает обновленный интерфейс
+UI -> User: Показывает инициализированную память
+@enduml
+
+## 4. Диаграмма последовательности (Sequence Diagram) - Тест March C-
+
+@startuml
+title Тест March C- алгоритм
+
+actor "Пользователь" as User
+participant "UIController" as UI
+participant "DigitalTwinRAM" as RAM
+participant "VisualizationManager" as VM
+participant "TestLogger" as TL
+
+User -> UI: Нажимает кнопку "Тестировать (March C-)"
+UI -> UI: Отключает кнопки (во время теста)
+UI -> RAM: Вызывает marchCTest()
+RAM -> RAM: Устанавливает статус 'testing'
+RAM -> TL: logTestStep("Starting March C- test sequence")
+RAM -> RAM: Заполняет память нулями (шаг 1)
+RAM -> VM: updateVisualization()
+RAM -> RAM: Цикл по возрастанию (шаг 2)
+RAM -> RAM: Читает 0, записывает 1, читает 1
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> RAM: Цикл по убыванию (шаг 3)
+RAM -> RAM: Читает 1, записывает 0, читает 0
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> RAM: Цикл по убыванию (шаг 4)
+RAM -> RAM: Читает 0, записывает 1, читает 1
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> RAM: Цикл по возрастанию (шаг 5)
+RAM -> RAM: Читает 1, записывает 0, читает 0
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> VM: clearHighlights()
+RAM -> RAM: Устанавливает статус 'tested'
+RAM -> UI: Возвращает результат теста
+UI -> UI: Включает кнопки (после теста)
+UI -> TL: displayTestResults(result)
+TL -> User: Показывает результаты теста
+@enduml
+
+## 5. Диаграмма последовательности (Sequence Diagram) - Симуляция ошибки
+
+@startuml
+title Симуляция ошибки залипшего бита
+
+actor "Пользователь" as User
+participant "UIController" as UI
+participant "DigitalTwinRAM" as RAM
+participant "VisualizationManager" as VM
+
+User -> UI: Нажимает кнопку "Симулировать ошибку"
+UI -> RAM: Генерирует случайный адрес и параметры ошибки
+RAM -> RAM: Вызывает simulateStuckBitFailure(randomAddr, randomBit, randomStuckAt)
+RAM -> RAM: Сохраняет информацию о залипшем бите
+UI -> VM: Вызывает updateVisualization()
+VM -> VM: Обновляет визуальное представление с учетом ошибки
+VM -> VM: Добавляет анимацию к неисправной ячейке
+VM -> UI: Возвращает обновленный интерфейс
+UI -> User: Показывает визуализацию с ошибкой
+@enduml
+
+## 6. Диаграмма деятельности (Activity Diagram) - Процесс тестирования
+
+@startuml
+!theme plain
+title Процесс тестирования March C-
+
+start
+:Пользователь нажимает кнопку "Тестировать";
+:Отключаются кнопки управления;
+:Инициализируется DigitalTwinRAM;
+:Устанавливается статус 'testing';
+
+partition "Шаг 1: Запись 0 во все ячейки" {
+  :Заполнить память нулями;
+  :Обновить визуализацию;
+}
+
+partition "Шаг 2: Проход вверх (чтение 0, запись 1, чтение 1)" {
+  :Для каждой ячейки от 0 до размера памяти;
+  if (Проверка значения 0?) then (да)
+    :Записать 1 в ячейку;
+    :Обновить визуализацию;
+    if (Проверка значения 1?) then (да)
+      :Продолжить;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+    :Зарегистрировать ошибку;
+  endif
+  :Подсветить ячейку как протестированную;
+}
+
+partition "Шаг 3: Проход вниз (чтение 1, запись 0, чтение 0)" {
+  :Для каждой ячейки от размера памяти до 0;
+  if (Проверка значения 1?) then (да)
+    :Записать 0 в ячейку;
+    :Обновить визуализацию;
+    if (Проверка значения 0?) then (да)
+      :Продолжить;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+      :Зарегистрировать ошибку;
+  endif
+  :Подсветить ячейку как протестированную;
+}
+
+partition "Шаг 4: Проход вниз (чтение 0, запись 1, чтение 1)" {
+  :Для каждой ячейки от размера памяти до 0;
+  if (Проверка значения 0?) then (да)
+    :Записать 1 в ячейку;
+    :Обновить визуализацию;
+    if (Проверка значения 1?) then (да)
+      :Продолжить;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+      :Зарегистрировать ошибку;
+  endif
+  :Подсветить ячейку как протестированную;
+}
+
+partition "Шаг 5: Проход вверх (чтение 1, запись 0, чтение 0)" {
+  :Для каждой ячейки от 0 до размера памяти;
+  if (Проверка значения 1?) then (да)
+    :Записать 0 в ячейку;
+    :Обновить визуализацию;
+    if (Проверка значения 0?) then (да)
+      :Продолжить;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+      :Зарегистрировать ошибку;
+  endif
+  :Подсветить ячейку как протестированную;
+}
+
+:Очистить все подсветки;
+:Установить статус 'tested';
+:Включить кнопки управления;
+:Показать результаты теста пользователю;
+stop
+@enduml
+
+## 7. Диаграмма деятельности (Activity Diagram) - Алгоритм March C- (подробная)
+
+@startuml
+!theme plain
+title Подробный алгоритм March C-
+
+start
+:Начало теста March C-;
+:Установить статус 'testing';
+:Очистить лог теста;
+
+partition "Шаг 1: Инициализация (↑w0)" {
+  :Записать 0 во все ячейки;
+  :Обновить визуализацию;
+}
+
+partition "Шаг 2: Проверка нулей и запись единиц (↑r0,w1,r1)" {
+  :Для каждой ячейки от 0 до size-1;
+  :Подсветить ячейку как тестируемую;
+  :Прочитать значение (ожидается 0);
+  if (Значение = 0?) then (да)
+    :Записать 1 в ячейку;
+    :Обновить визуализацию;
+    :Прочитать значение (ожидается 1);
+    if (Значение = 1?) then (да)
+      :Подсветить ячейку как протестированную;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+    :Зарегистрировать ошибку;
+  endif
+}
+
+partition "Шаг 3: Проверка единиц и запись нулей (↓r1,w0,r0)" {
+  :Для каждой ячейки от size-1 до 0;
+  :Подсветить ячейку как тестируемую;
+  :Прочитать значение (ожидается 1);
+  if (Значение = 1?) then (да)
+    :Записать 0 в ячейку;
+    :Обновить визуализацию;
+    :Прочитать значение (ожидается 0);
+    if (Значение = 0?) then (да)
+      :Подсветить ячейку как протестированную;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+    :Зарегистрировать ошибку;
+  endif
+}
+
+partition "Шаг 4: Проверка нулей и запись единиц (↓r0,w1,r1)" {
+  :Для каждой ячейки от size-1 до 0;
+  :Подсветить ячейку как тестируемую;
+  :Прочитать значение (ожидается 0);
+  if (Значение = 0?) then (да)
+    :Записать 1 в ячейку;
+    :Обновить визуализацию;
+    :Прочитать значение (ожидается 1);
+    if (Значение = 1?) then (да)
+      :Подсветить ячейку как протестированную;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+    :Зарегистрировать ошибку;
+  endif
+}
+
+partition "Шаг 5: Финальная проверка (↑r1,w0,r0)" {
+  :Для каждой ячейки от 0 до size-1;
+  :Подсветить ячейку как тестируемую;
+  :Прочитать значение (ожидается 1);
+  if (Значение = 1?) then (да)
+    :Записать 0 в ячейку;
+    :Обновить визуализацию;
+    :Прочитать значение (ожидается 0);
+    if (Значение = 0?) then (да)
+      :Подсветить ячейку как протестированную;
+    else (нет)
+      :Зарегистрировать ошибку;
+    endif
+  else (нет)
+    :Зарегистрировать ошибку;
+  endif
+}
+
+:Очистить все подсветки;
+:Подсчитать количество ошибок;
+:Установить статус 'tested';
+:Вернуть результат теста;
+stop
+@enduml
+
+## 8. Диаграмма состояний (State Diagram) - Состояния ячеек памяти
+
+@startuml
+!theme plain
+title Состояния ячеек памяти
+
+[*] --> Value0 : Инициализация нулем
+Value0 --> Value1 : Запись 1
+Value1 --> Value0 : Запись 0
+Value0 --> ValueError : Обнаружена ошибка
+Value1 --> ValueError : Обнаружена ошибка
+ValueError --> Value0 : Исправление ошибки
+ValueError --> Value1 : Исправление ошибки
+
+Value0 : Значение 0x00
+Value0 : Синий цвет
+
+Value1 : Значение 0x01
+Value1 : Зеленый цвет
+
+ValueError : Ошибка/Залипший бит
+ValueError : Красный цвет
+ValueError : Анимация ошибки
+
+@enduml
+
+## 9. Диаграмма состояний (State Diagram) - Состояния системы
+
+@startuml
+!theme plain
+title Состояния системы
+
+[*] --> Initialized : Система запущена
+Initialized --> Testing : Начало теста March C-
+Testing --> Testing : Продолжение теста
+Testing --> Tested : Тест завершен
+Tested --> Initialized : Сброс системы
+Tested --> Testing : Повторный тест
+
+Initialized : RAM инициализирована
+Testing : Выполняется тест March C-
+Testing : Подсветка ячеек
+Tested : Тест завершен
+Tested : Отображение результатов
+@enduml
+
+## 10. Диаграмма компонентов (Component Diagram)
+
+@startuml
+!theme plain
+title Архитектура компонентов
+
+package "UI Слой" {
+  [UI Controller] as UI
+  [HTML Страницы] as HTML
+  [CSS Стили] as CSS
+}
+
+package "Логика приложения" {
+  [Digital Twin RAM] as RAM
+  [March C- Алгоритм] as MARCH
+  [Тестирование] as TEST
+}
+
+package "Визуализация" {
+  [Visualization Manager] as VM
+  [Анимации] as ANIM
+  [Цветовая схема] as COLOR
+}
+
+package "Логирование" {
+  [Test Logger] as LOGGER
+  [События] as EVENTS
+}
+
+package "Валидация" {
+  [Input Validator] as VALIDATOR
+}
+
+package "Анимации" {
+  [Particle Manager] as PARTICLES
+}
+
+UI --> RAM : управляет
+UI --> VM : обновляет
+UI --> VALIDATOR : проверяет
+RAM --> MARCH : использует
+RAM --> TEST : выполняет
+VM --> ANIM : применяет
+VM --> COLOR : использует
+VM --> PARTICLES : управляет
+RAM --> LOGGER : отправляет
+LOGGER --> EVENTS : регистрирует
+
+HTML ..> UI : предоставляет структуру
+CSS ..> VM : определяет стили
+@enduml
+
+## 11. Диаграмма развертывания (Deployment Diagram)
+
+@startuml
+!theme plain
+title Диаграмма развертывания
+
+actor "Пользователь" as User
+
+node "Веб-браузер" {
+  component "HTML/CSS/JS" as Frontend
+  component "JavaScript VM" as JSVM
+}
+
+User --> Frontend : использует
+Frontend --> JSVM : выполняется в
+@enduml
+
+## 12. Диаграмма вариантов использования (Use Case Diagram)
+
+@startuml
+!theme plain
+title Варианты использования
+
+actor "Пользователь" as User
+
+usecase "Инициализировать ОЗУ" as UC1
+usecase "Заполнить нулями" as UC2
+usecase "Заполнить единицами" as UC3
+usecase "Тестировать (March C-)" as UC4
+usecase "Симулировать ошибку" as UC5
+usecase "Просмотреть результаты теста" as UC6
+usecase "Изменить размер памяти" as UC7
+usecase "Навигация между страницами" as UC8
+usecase "Изменить диапазон адресов" as UC9
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+User --> UC6
+User --> UC7
+User --> UC8
+User --> UC9
+
+UC4 --> UC6 : <<includes>>
+UC1 --> UC7 : <<extends>>
+UC5 --> UC4 : <<extends>>
+UC1 --> UC9 : <<extends>>
+@enduml
+
+## 13. Диаграмма структуры проекта
+
+@startuml
+!theme plain
+title Структура проекта
+
+folder "DuplexMemory" as ROOT {
+  file "ram_digital_twin_march_c_test.html" as MAIN
+  file "README.md" as README
+  file "ARCHITECTURE.md" as ARCH
+  folder "uml_diagrams" as UML {
+    file "diagrams.puml" as PUML
+    file "README.md" as UML_README
+  }
+  folder ".vscode" as VSCODE {
+    file "settings.json" as SETTINGS
+  }
+}
+
+MAIN --> ARCH : использует архитектурные решения
+PUML --> MAIN : документирует
+README --> MAIN : описывает
+UML_README --> PUML : объясняет использование
+@enduml
+
+## 14. Алгоритм работы проекта
+
+@startuml
+!theme plain
+title Алгоритм работы проекта
+
+start
+:Загрузка HTML страницы;
+:Инициализация DigitalTwinRAM;
+:Создание визуализации памяти;
+:Отображение начальной страницы;
+
+if (Пользователь выбирает действие?) then (да)
+  if (Выбрана инициализация?) then (да)
+    :Создать новый DigitalTwinRAM;
+    :Сбросить состояние;
+    :Обновить визуализацию;
+  elseif (Выбрано заполнение нулями?) then (нулями)
+    :Заполнить память нулями;
+    :Обновить визуализацию;
+  elseif (Выбрано заполнение единицами?) then (единицами)
+    :Заполнить память единицами;
+    :Обновить визуализацию;
+  elseif (Выбран тест March C-?) then (тест)
+    :Выполнить алгоритм March C-;
+    :Обновлять визуализацию в процессе;
+    :Зарегистрировать ошибки;
+    :Показать результаты;
+  elseif (Выбрана симуляция ошибки?) then (ошибка)
+    :Симулировать залипший бит;
+    :Обновить визуализацию;
+  endif
+else (нет)
+  :Ожидание действий пользователя;
+endif
+
+:Продолжение работы системы;
+stop
+@enduml

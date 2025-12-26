@@ -1,0 +1,18 @@
+@startuml
+title Симуляция ошибки залипшего бита
+
+actor "Пользователь" as User
+participant "UIController" as UI
+participant "DigitalTwinRAM" as RAM
+participant "VisualizationManager" as VM
+
+User -> UI: Нажимает кнопку "Симулировать ошибку"
+UI -> RAM: Генерирует случайный адрес и параметры ошибки
+RAM -> RAM: Вызывает simulateStuckBitFailure(randomAddr, randomBit, randomStuckAt)
+RAM -> RAM: Сохраняет информацию о залипшем бите
+UI -> VM: Вызывает updateVisualization()
+VM -> VM: Обновляет визуальное представление с учетом ошибки
+VM -> VM: Добавляет анимацию к неисправной ячейке
+VM -> UI: Возвращает обновленный интерфейс
+UI -> User: Показывает визуализацию с ошибкой
+@enduml

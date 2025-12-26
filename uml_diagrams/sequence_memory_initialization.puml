@@ -1,0 +1,19 @@
+@startuml
+title Инициализация памяти
+
+actor "Пользователь" as User
+participant "UIController" as UI
+participant "DigitalTwinRAM" as RAM
+participant "VisualizationManager" as VM
+
+User -> UI: Нажимает кнопку "Инициализировать ОЗУ"
+UI -> RAM: Создает новый DigitalTwinRAM(size)
+RAM -> RAM: Инициализирует массив памяти
+RAM -> RAM: Устанавливает начальное состояние
+UI -> RAM: Вызывает reset()
+RAM -> RAM: Сбрасывает состояние в начальное
+UI -> VM: Вызывает updateVisualization()
+VM -> VM: Обновляет визуальное представление ячеек
+VM -> UI: Возвращает обновленный интерфейс
+UI -> User: Показывает инициализированную память
+@enduml

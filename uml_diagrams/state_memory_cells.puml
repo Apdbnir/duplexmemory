@@ -1,0 +1,23 @@
+@startuml
+!theme plain
+title Состояния ячеек памяти
+
+[*] --> Value0 : Инициализация нулем
+Value0 --> Value1 : Запись 1
+Value1 --> Value0 : Запись 0
+Value0 --> ValueError : Обнаружена ошибка
+Value1 --> ValueError : Обнаружена ошибка
+ValueError --> Value0 : Исправление ошибки
+ValueError --> Value1 : Исправление ошибки
+
+Value0 : Значение 0x00
+Value0 : Синий цвет
+
+Value1 : Значение 0x01
+Value1 : Зеленый цвет
+
+ValueError : Ошибка/Залипший бит
+ValueError : Красный цвет
+ValueError : Анимация ошибки
+
+@enduml

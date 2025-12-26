@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+title Состояния системы
+
+[*] --> Initialized : Система запущена
+Initialized --> Testing : Начало теста March C-
+Testing --> Testing : Продолжение теста
+Testing --> Tested : Тест завершен
+Tested --> Initialized : Сброс системы
+Tested --> Testing : Повторный тест
+
+Initialized : RAM инициализирована
+Testing : Выполняется тест March C-
+Testing : Подсветка ячеек
+Tested : Тест завершен
+Tested : Отображение результатов
+@enduml

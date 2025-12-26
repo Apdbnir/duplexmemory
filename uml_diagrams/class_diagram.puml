@@ -1,0 +1,48 @@
+@startuml
+package "Цифровой Двойник ОЗУ" {
+  class DigitalTwinRAM {
+    -memory: Array
+    -size: int
+    -status: string
+    -timestamp: int
+    -testLog: Array
+    -stuckBits: Object
+    +constructor(size: int)
+    +read(address: int): int
+    +write(address: int, value: int): boolean
+    +fill(pattern: int, start: int, end: int): void
+    +fillWithAddresses(): void
+    +getMemoryDump(start: int, length: int): string
+    +marchCTest(): Promise<Object>
+    +logTestStep(stepDescription: string): void
+    +logError(errorDescription: string): void
+    +getStatus(): Object
+    +reset(): void
+    +simulateFailure(address: int, failureValue: int): void
+    +simulateStuckBitFailure(address: int, bitPosition: int, stuckAt: int): void
+  }
+
+  class VisualizationManager {
+    +updateVisualization(): void
+    +highlightCell(address: int, state: string): void
+    +clearHighlights(): void
+  }
+
+  class UIController {
+    +showPage(pageIndex: int): void
+    +goToNextPage(): void
+    +goToPrevPage(): void
+    +handleSwipe(): void
+  }
+
+  class TestLogger {
+    +logTestStep(stepDescription: string): void
+    +logError(errorDescription: string): void
+    +displayTestResults(result: Object): void
+  }
+
+  DigitalTwinRAM ||--|| VisualizationManager : uses
+  UIController ||--|| DigitalTwinRAM : controls
+  DigitalTwinRAM ||--|| TestLogger : logs
+}
+@enduml

@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Цифровой Двойник ОЗУ | Тестирование March C-</title>
+    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='10' y='10' width='80' height='80' fill='%230a0e2a' stroke='%2300f2fe' stroke-width='5'/%3E%3Crect x='20' y='20' width='15' height='15' fill='%230d47a1'/%3E%3Crect x='40' y='20' width='15' height='15' fill='%230d47a1'/%3E%3Crect x='60' y='20' width='15' height='15' fill='%230d47a1'/%3E%3Crect x='20' y='40' width='15' height='15' fill='%23388e3c'/%3E%3Crect x='40' y='40' width='15' height='15' fill='%23388e3c'/%3E%3Crect x='60' y='40' width='15' height='15' fill='%23388e3c'/%3E%3Crect x='20' y='60' width='15' height='15' fill='%23d32f2f'/%3E%3Crect x='40' y='60' width='15' height='15' fill='%23d32f2f'/%3E%3Crect x='60' y='60' width='15' height='15' fill='%23d32f2f'/%3E%3C/svg%3E" type="image/svg+xml">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --dark-bg: #0a0e2a;
+            --darker-bg: #060a1f;
+            --card-bg: rgba(10, 15, 42, 0.8);
+            --success: #00c853;
+            --error: #ff5252;
+            --warning: #ffab00;
+            --info: #448aff;
+            --neon-blue: #00e5ff;
+            --neon-purple: #e040fb;
+            --neon-green: #64dd17;
+            --glow-blue: 0 0 10px rgba(0, 242, 254, 0.7);
+            --glow-purple: 0 0 15px rgba(224, 64, 251, 0.6);
+            --glow-green: 0 0 10px rgba(100, 221, 23, 0.6);
+        }
+
+        body {
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--darker-bg), var(--dark-bg), #1a1a2e);
+            color: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        * {
+            outline: none; /* Remove all outlines */
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(79, 172, 254, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 50% 50%, rgba(224, 64, 251, 0.05) 0%, transparent 30%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(rgba(79, 172, 254, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(79, 172, 254, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .pages-container {
+            height: auto;
+            overflow: visible;
+            position: relative;
+        }
+
+        .page {
+            height: 100vh;
+            width: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            background: linear-gradient(135deg, var(--darker-bg), var(--dark-bg));
+            z-index: 1;
+        }
+
+        .page-content {
+            max-width: 1200px;
+            width: 100%;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 242, 254, 0.1);
+            backdrop-filter: blur(10px);
+            border: none; /* Removed border */
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 100px); /* Account for browser UI elements */
+            min-height: 600px; /* Minimum height for usability */
+        }
+
+        .visualization-container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            min-width: 0; /* Allow flex shrink */
+            overflow: hidden; /* Prevent any overflow from child elements */
+            box-sizing: border-box; /* Include padding in width calculation */
+            flex: 1; /* Allow container to grow to fill available space */
+            min-height: 0; /* Needed for flex children to work properly */
+        }
+
+        .controls-panel {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex-shrink: 0;
+            overflow-y: auto; /* Allow scrolling if controls exceed available space */
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            max-height: 100%;
+            height: 100%;
+            -ms-overflow-style: auto;  /* IE and Edge */
+            border: none; /* Removed border to match memory container */
+        }
+
+        /* Status panel styles are defined later in the CSS to maintain proper specificity */
+
+        .controls-panel::-webkit-scrollbar {
+            width: 16px;
+        }
+
+        .controls-panel::-webkit-scrollbar-track {
+            background: rgba(10, 15, 42, 0.5);
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls-panel::-webkit-scrollbar-track-piece {
+            background: rgba(10, 15, 42, 0.5);
+            border-radius: 8px;
+        }
+
+        .controls-panel::-webkit-scrollbar-corner {
+            background: rgba(10, 15, 42, 0.5);
+        }
+
+        .controls-panel::-webkit-scrollbar-thumb {
+            background: linear-gradient(45deg, var(--primary), var(--secondary), var(--neon-purple));
+            border-radius: 8px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.5);
+        }
+
+        .controls-panel::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(45deg, var(--secondary), var(--primary), var(--neon-green));
+            box-shadow: 0 0 12px rgba(0, 242, 254, 0.8);
+        }
+
+        .page-content::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary), var(--neon-purple), var(--neon-green));
+            z-index: -1;
+            border-radius: 22px;
+            opacity: 0.2;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            text-align: center;
+            background: linear-gradient(to right, var(--primary), var(--secondary), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow:
+                0 0 10px rgba(0, 242, 254, 0.3),
+                0 0 20px rgba(79, 172, 254, 0.3),
+                0 0 30px rgba(224, 64, 251, 0.3);
+            animation: none !important; /* Remove animation */
+            flex-shrink: 0; /* Prevent title from shrinking */
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Removed titleGlow animation to ensure title doesn't move */
+
+        .intro-text {
+            font-size: 1.4rem;
+            line-height: 1.8;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #e0f7fa;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin: 0;
+        }
+
+        .feature-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            border-color: var(--primary);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .feature-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--secondary);
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .feature-desc {
+            font-size: 1rem;
+            color: #bbdefb;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .feature-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--secondary);
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 30px 0;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        #initBtn {
+            background: linear-gradient(45deg, #8e44ad, #9b59b6) !important;
+            color: white !important;
+        }
+
+        #fillZeroBtn {
+            background: linear-gradient(45deg, #3498db, #2980b9) !important;
+            color: white !important;
+        }
+
+        #fillOneBtn {
+            background: linear-gradient(45deg, #2ecc71, #27ae60) !important;
+            color: white !important;
+        }
+
+        #testBtn {
+            background: linear-gradient(45deg, #f39c12, #e67e22) !important;
+            color: white !important;
+        }
+
+        #failBtn {
+            background: linear-gradient(45deg, #e74c3c, #c0392b) !important;
+            color: white !important;
+        }
+
+        /* Disabled state styles */
+        .disabled {
+            background: linear-gradient(45deg, #6c757d, #5a6268) !important;
+            color: #adb5bd !important;
+            opacity: 0.6 !important;
+            cursor: not-allowed !important;
+            pointer-events: none !important;
+        }
+
+        input:disabled {
+            background: rgba(108, 117, 125, 0.2) !important;
+            color: #6c757d !important;
+            border: 1px solid #495057 !important;
+            cursor: not-allowed !important;
+            opacity: 0.6 !important;
+        }
+
+        input:disabled:focus {
+            border-color: #495057 !important;
+            box-shadow: none !important;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        button.disabled:hover {
+            transform: none !important;
+            box-shadow: none !important;
+            cursor: not-allowed !important;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        button#initBtn {
+            background: linear-gradient(45deg, #00c853, #009624);
+            color: white;
+        }
+
+        button#initBtn:hover {
+            background: linear-gradient(45deg, #00e676, #00c853);
+            box-shadow: 0 0 15px rgba(0, 200, 83, 0.5);
+        }
+
+        button#resetBtn {
+            background: linear-gradient(45deg, #2979ff, #2962ff);
+            color: white;
+        }
+
+        button#resetBtn:hover {
+            background: linear-gradient(45deg, #448aff, #2979ff);
+            box-shadow: 0 0 15px rgba(68, 138, 255, 0.5);
+        }
+
+        button#fillZeroBtn {
+            background: linear-gradient(45deg, #ff6d00, #ff9100);
+            color: white;
+        }
+
+        button#fillZeroBtn:hover {
+            background: linear-gradient(45deg, #ff9100, #ffd600);
+            box-shadow: 0 0 15px rgba(255, 145, 0, 0.5);
+        }
+
+        button#fillOneBtn {
+            background: linear-gradient(45deg, #6200ea, #7c4dff);
+            color: white;
+        }
+
+        button#fillOneBtn:hover {
+            background: linear-gradient(45deg, #7c4dff, #b388ff);
+            box-shadow: 0 0 15px rgba(124, 77, 255, 0.5);
+        }
+
+        button#testBtn {
+            background: linear-gradient(45deg, #00c853, #64dd17);
+            color: white;
+        }
+
+        button#testBtn:hover {
+            background: linear-gradient(45deg, #64dd17, #aeea00);
+            box-shadow: 0 0 15px rgba(100, 221, 23, 0.5);
+        }
+
+        button#failBtn {
+            background: linear-gradient(45deg, #ff1744, #d50000);
+            color: white;
+        }
+
+        button#failBtn:hover {
+            background: linear-gradient(45deg, #ff5252, #ff1744);
+            box-shadow: 0 0 15px rgba(255, 82, 82, 0.5);
+        }
+
+        .visualization-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            border: none; /* Remove any border */
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: bold;
+            color: var(--secondary);
+            font-size: 1.1rem;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        input[type="number"] {
+            width: 100px;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--secondary);
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            margin: 20px 0;
+            justify-content: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 15px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .legend-color {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .memory-container {
+            overflow-x: auto;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            position: relative;
+            border: none;
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); /* Adaptive columns */
+            grid-auto-rows: minmax(45px, auto); /* Fixed minimum row height */
+            gap: 5px; /* Gap of 5px between cells */
+            margin: 0 auto;
+            width: 100%;
+            max-width: 100%; /* Ensure it doesn't exceed container */
+            height: auto; /* Will be set dynamically by JavaScript */
+            min-height: 300px; /* Minimum height to prevent collapse */
+            overflow-x: auto;
+            overflow-y: auto; /* Changed to auto to allow vertical scrolling when needed */
+            padding: 10px;
+            position: relative;
+            border: none; /* Remove any border */
+            align-self: stretch; /* Stretch to fill container */
+            min-width: 0; /* Allow flex shrink */
+            overflow: auto; /* Allow scrolling when needed */
+            box-sizing: border-box; /* Include padding in width calculation */
+            flex: 1; /* Allow grid to grow/shrink within container */
+        }
+
+        .status-panel {
+            margin-top: 15px; /* Space above status panel */
+            padding: 15px;
+            border-radius: 15px;
+            background: var(--card-bg);
+            font-size: 1.1rem;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.1);
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            position: relative;
+            overflow: hidden;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Custom scrollbar styling */
+        .memory-grid::-webkit-scrollbar {
+            height: 16px;
+        }
+
+        .memory-grid::-webkit-scrollbar-track {
+            background: rgba(10, 15, 42, 0.5);
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .memory-grid::-webkit-scrollbar-track-piece {
+            background: rgba(10, 15, 42, 0.5);
+            border-radius: 8px;
+        }
+
+        .memory-grid::-webkit-scrollbar-corner {
+            background: rgba(10, 15, 42, 0.5);
+        }
+
+        .memory-grid::-webkit-scrollbar-thumb {
+            background: linear-gradient(45deg, var(--primary), var(--secondary), var(--neon-purple));
+            border-radius: 8px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.5);
+        }
+
+        .memory-grid::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(45deg, var(--secondary), var(--primary), var(--neon-green));
+            box-shadow: 0 0 12px rgba(0, 242, 254, 0.8);
+        }
+
+        .memory-cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: calc(8px + 0.8vw);
+            font-weight: bold;
+            font-family: 'Orbitron', monospace; /* Use Orbitron for numbers and English text */
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow:
+                0 4px 6px rgba(0, 0, 0, 0.1),
+                inset 0 0 15px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            overflow: visible;
+            min-height: 45px;
+            min-width: 45px;
+            max-height: 45px; /* Fixed height to prevent stretching */
+            max-width: 45px; /* Fixed width to prevent stretching */
+            flex: 0 0 auto; /* Prevent flexbox stretching */
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .memory-cell::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 8px;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            opacity: 0.3;
+        }
+
+        .memory-cell .address-label {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            font-size: 0.35rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-shadow:
+                0 0 2px rgba(0, 0, 0, 0.8),
+                0 0 5px rgba(255, 255, 255, 0.2);
+            z-index: 2;
+            font-family: 'Orbitron', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1px 3px;
+            border-radius: 3px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Tooltip styling */
+        .memory-cell::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 15, 42, 0.95);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            z-index: 10000; /* Increased z-index to appear above everything */
+            border: 1px solid rgba(79, 172, 254, 0.5);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+            pointer-events: none;
+            min-width: 150px;
+            text-align: center;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .memory-cell:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .memory-cell.value-0 {
+            background:
+                linear-gradient(135deg, #1a237e 0%, #283593 100%),
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.2) 0%, transparent 20%);
+            color: #e8eaf6;
+            box-shadow:
+                0 4px 15px rgba(13, 71, 161, 0.4),
+                inset 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .memory-cell.value-1 {
+            background:
+                linear-gradient(135deg, #2e7d32 0%, #4caf50 100%),
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.2) 0%, transparent 20%);
+            color: #e8f5e9;
+            box-shadow:
+                0 4px 15px rgba(56, 142, 60, 0.4),
+                inset 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .memory-cell.value-255 {
+            background:
+                linear-gradient(135deg, #b71c1c 0%, #d32f2f 100%),
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.2) 0%, transparent 20%);
+            color: #ffebee;
+            box-shadow:
+                0 4px 15px rgba(211, 47, 47, 0.4),
+                inset 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .memory-cell.value-error {
+            background:
+                linear-gradient(135deg, #b71c1c 0%, #d32f2f 100%),
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.2) 0%, transparent 20%);
+            color: #ffebee;
+            box-shadow:
+                0 4px 15px rgba(183, 28, 28, 0.4),
+                inset 0 0 15px rgba(255, 255, 255, 0.1);
+            animation: errorPulse 1.5s infinite alternate;
+        }
+
+        .memory-cell:hover {
+            transform: scale(1.08);
+            z-index: 10;
+            box-shadow:
+                0 0 25px rgba(255, 255, 255, 0.8),
+                inset 0 0 20px rgba(255, 255, 255, 0.3);
+            animation: cellHover 0.5s ease infinite alternate;
+        }
+
+        @keyframes cellHover {
+            0% {
+                filter: brightness(1.1) saturate(1.1);
+                transform: scale(1.08);
+            }
+            50% {
+                filter: brightness(1.2) saturate(1.2);
+                transform: scale(1.1);
+            }
+            100% {
+                filter: brightness(1.1) saturate(1.1);
+                transform: scale(1.08);
+            }
+        }
+
+        .status-panel {
+            margin: 25px 0;
+            padding: 20px;
+            border-radius: 15px;
+            background: var(--card-bg);
+            font-size: 1.2rem;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.1);
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            position: sticky;
+            bottom: 0;
+            z-index: 10;
+            overflow: hidden;
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .status-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: 0.5s;
+        }
+
+        .status-panel:hover::before {
+            left: 100%;
+        }
+
+        .status-panel .status-text {
+            position: relative;
+            z-index: 1;
+        }
+
+        .status-ok {
+            background: linear-gradient(135deg, rgba(0, 200, 83, 0.2), rgba(0, 150, 136, 0.2));
+            border: 1px solid rgba(0, 200, 83, 0.4);
+        }
+
+        .status-error {
+            background: linear-gradient(135deg, rgba(255, 82, 82, 0.2), rgba(213, 0, 0, 0.2));
+            border: 1px solid rgba(255, 82, 82, 0.4);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .status-active {
+            background-color: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .status-inactive {
+            background-color: var(--error);
+        }
+
+        .test-results {
+            margin-top: 30px;
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.1);
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .test-results::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary), var(--neon-purple));
+            z-index: -1;
+            border-radius: 17px;
+            opacity: 0.1;
+        }
+
+        .test-results h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.8rem;
+            text-shadow: 0 0 5px rgba(0, 242, 254, 0.5);
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .test-log {
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            font-family: 'Nunito', 'Courier New', monospace;
+            font-size: 1rem;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Custom scrollbar styling for test-log */
+        .test-log::-webkit-scrollbar {
+            width: 16px;
+        }
+
+        .test-log::-webkit-scrollbar-track {
+            background: rgba(10, 15, 42, 0.5);
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .test-log::-webkit-scrollbar-track-piece {
+            background: rgba(10, 15, 42, 0.5);
+            border-radius: 8px;
+        }
+
+        .test-log::-webkit-scrollbar-corner {
+            background: rgba(10, 15, 42, 0.5);
+        }
+
+        .test-log::-webkit-scrollbar-thumb {
+            background: linear-gradient(45deg, var(--primary), var(--secondary), var(--neon-purple));
+            border-radius: 8px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.5);
+        }
+
+        .test-log::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(45deg, var(--secondary), var(--primary), var(--neon-green));
+            box-shadow: 0 0 12px rgba(0, 242, 254, 0.8);
+        }
+
+        .failure-animation {
+            animation: failurePulse 1.5s infinite;
+        }
+
+        @keyframes failurePulse {
+            0% { box-shadow: 0 0 5px var(--error); }
+            50% { box-shadow: 0 0 25px var(--error); }
+            100% { box-shadow: 0 0 5px var(--error); }
+        }
+
+        @keyframes errorPulse {
+            0% {
+                box-shadow:
+                    0 4px 8px rgba(183, 28, 28, 0.4),
+                    inset 0 0 15px rgba(255, 255, 255, 0.1);
+            }
+            50% {
+                box-shadow:
+                    0 0 25px rgba(255, 82, 82, 0.9),
+                    0 0 40px rgba(255, 82, 82, 0.6),
+                    inset 0 0 20px rgba(255, 255, 255, 0.2);
+            }
+            100% {
+                box-shadow:
+                    0 4px 8px rgba(183, 28, 28, 0.4),
+                    inset 0 0 15px rgba(255, 255, 255, 0.1);
+            }
+        }
+
+        .processing {
+            animation: processingBlink 0.8s infinite alternate;
+            box-shadow:
+                0 0 25px rgba(255, 171, 0, 0.8),
+                0 0 40px rgba(255, 171, 0, 0.5),
+                inset 0 0 20px rgba(255, 255, 255, 0.3);
+            z-index: 20;
+            transform: scale(1.1);
+        }
+
+        @keyframes processingBlink {
+            0% {
+                background:
+                    linear-gradient(135deg, #ffd600 0%, #ffab00 100%),
+                    radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.2) 0%, transparent 20%),
+                    radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.2) 0%, transparent 20%);
+            }
+            50% {
+                background:
+                    linear-gradient(135deg, #ff6d00 0%, #ffab00 100%),
+                    radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.3) 0%, transparent 25%),
+                    radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.1) 0%, transparent 15%);
+            }
+            100% {
+                background:
+                    linear-gradient(135deg, #00e5ff 0%, #00b0ff 100%),
+                    radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.2) 0%, transparent 20%),
+                    radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.2) 0%, transparent 20%);
+            }
+        }
+
+        .processed {
+            background:
+                linear-gradient(135deg, #ff9100 0%, #ff6d00 100%) !important,
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 0, 0, 0.2) 0%, transparent 20%);
+            box-shadow:
+                0 0 20px rgba(255, 145, 0, 0.8),
+                inset 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .test-animation {
+            animation: testGlow 1s infinite alternate;
+        }
+
+        @keyframes testGlow {
+            0% {
+                box-shadow:
+                    0 0 15px rgba(0, 200, 83, 0.6),
+                    inset 0 0 10px rgba(255, 255, 255, 0.2);
+            }
+            50% {
+                box-shadow:
+                    0 0 30px rgba(100, 221, 23, 0.9),
+                    0 0 40px rgba(100, 221, 23, 0.6),
+                    inset 0 0 15px rgba(255, 255, 255, 0.3);
+            }
+            100% {
+                box-shadow:
+                    0 0 15px rgba(0, 200, 83, 0.6),
+                    inset 0 0 10px rgba(255, 255, 255, 0.2);
+            }
+        }
+
+        .memory-cell.testing {
+            background: linear-gradient(135deg, #ff9800, #f57c00) !important;
+            color: #fff !important;
+            box-shadow: 0 0 15px rgba(255, 152, 0, 0.8) !important;
+            animation: testingPulse 0.1s linear; /* 100ms pulse */
+        }
+
+        @keyframes testingPulse {
+            0% {
+                box-shadow: 0 0 5px rgba(255, 152, 0, 0.5);
+            }
+            100% {
+                box-shadow: 0 0 20px rgba(255, 152, 0, 0.9);
+            }
+        }
+
+        .memory-cell.tested {
+            background: linear-gradient(135deg, #ffca28, #ffb300) !important;
+            color: #333 !important;
+            box-shadow: 0 0 10px rgba(255, 202, 40, 0.6) !important;
+        }
+
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--secondary);
+            font-size: 1rem;
+            border-top: 1px solid rgba(79, 172, 254, 0.2);
+        }
+
+        .nav-dots {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        .nav-dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-dot.active {
+            background: var(--primary);
+            transform: scale(1.3);
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .floating-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: floatParticle linear infinite;
+        }
+
+        @keyframes floatParticle {
+            to { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+
+        .page-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .page-indicator-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .page-indicator-dot.active {
+            background: var(--primary);
+            transform: scale(1.3);
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .page-nav-btn {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            font-size: 24px;
+            color: white;
+        }
+
+        .page-nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .page-nav-btn.prev {
+            left: 20px;
+        }
+
+        .page-nav-btn.next {
+            right: 20px;
+        }
+
+        .graphs-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            width: 100%;
+            overflow-y: auto;
+            padding: 10px;
+            max-height: calc(100vh - 180px);
+        }
+
+        .graph-section {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .graph-wrapper {
+            width: 100%;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .graph-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .graph-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .graph-controls button {
+            min-width: 150px;
+        }
+
+
+        @media (max-width: 1200px) {
+            .memory-grid {
+                grid-template-columns: repeat(8, 1fr);
+            }
+            
+            .page-title {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            button {
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .visualization-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .memory-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .page-nav-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+            
+            .page-nav-btn.prev {
+                left: 10px;
+            }
+            
+            .page-nav-btn.next {
+                right: 10px;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="grid-overlay"></div>
+    
+    <!-- Navigation dots -->
+    <div class="nav-dots">
+        <div class="nav-dot active" data-page="0"></div>
+        <div class="nav-dot" data-page="1"></div>
+        <div class="nav-dot" data-page="2"></div>
+    </div>
+    
+    <div class="pages-container">
+        <!-- Introduction Page -->
+        <div class="page active" id="page-0">
+            <div class="floating-particles" id="intro-particles"></div>
+            <div class="page-content">
+                <h1 class="page-title floating">Цифровой Двойник ОЗУ</h1>
+                <p class="intro-text">
+                    Добро пожаловать в передовое приложение для моделирования и тестирования оперативной памяти с использованием алгоритма March C-.
+                    Это приложение позволяет визуализировать работу виртуальной памяти, проводить тестирование на наличие ошибок и симулировать различные сценарии сбоев.
+                </p>
+                
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">🔍</div>
+                        <h3 class="feature-title">Визуализация памяти</h3>
+                        <p class="feature-desc">Интерактивная визуализация состояния ячеек памяти в реальном времени</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <h3 class="feature-title">Симуляция сбоев</h3>
+                        <p class="feature-desc">Моделирование различных типов ошибок памяти для тестирования</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon">📚</div>
+                        <h3 class="feature-title">Алгоритм March C-</h3>
+                        <p class="feature-desc">March C- — это передовой маршевый тест для ОЗУ, который с линейной сложностью по числу ячеек обнаруживает широкий набор дефектов: stuck-at, переходные, адресные и большинство парных (coupling) неисправностей</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon">🧪</div>
+                        <h3 class="feature-title">Проходы алгоритма</h3>
+                        <p class="feature-desc">Алгоритм March C- выполняет 5 проходов по памяти:</p>
+                        <ul style="text-align: left; margin-top: 10px; list-style: none; padding-left: 0;">
+                            <li>1) инициализация всей памяти нулями при проходе вверх</li>
+                            <li>2) проход вверх — проверка, что ячейка хранит 0, запись 1, затем проверка записанной 1</li>
+                            <li>3) проход вниз — проверка 1, запись 0, затем проверка 0</li>
+                            <li>4) снова вниз — проверка 0, запись 1, проверка 1</li>
+                            <li>5) финальный проход вверх — проверка 1, запись 0, проверка 0</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls and Visualization Page -->
+        <div class="page" id="page-1">
+            <div class="floating-particles" id="controls-particles"></div>
+            <div class="page-content">
+                <h2 class="page-title">Управление и Визуализация</h2>
+
+                <div class="visualization-container">
+                    <div class="memory-container">
+                        <div class="memory-grid" id="memoryGrid">
+                            <!-- Memory cells will be generated here -->
+                        </div>
+                        <div class="status-panel" id="statusPanel">
+                            <div class="status-text">
+                                <span class="status-indicator status-active"></span>
+                                Статус: Инициализация...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="controls-panel">
+                        <div class="controls">
+                            <button id="initBtn">Инициализировать ОЗУ</button>
+                            <button id="fillZeroBtn">Заполнить нулями</button>
+                            <button id="fillOneBtn">Заполнить единицами</button>
+                            <button id="testBtn">Тестировать (March C-)</button>
+                            <button id="failBtn">Симулировать ошибку</button>
+                        </div>
+
+                        <div class="visualization-controls">
+                            <div class="control-group">
+                                <label for="memorySize">Размер памяти:</label>
+                                <input type="number" id="memorySize" value="256" min="1" max="256" step="1">
+                            </div>
+                            <div class="control-group">
+                                <label for="startAddr">Начальный адрес:</label>
+                                <input type="number" id="startAddr" value="0" min="0" max="255">
+                            </div>
+                            <div class="control-group">
+                                <label for="endAddr">Конечный адрес:</label>
+                                <input type="number" id="endAddr" value="255" min="0" max="255">
+                            </div>
+                        </div>
+
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(145deg, #1a237e, #283593);"></div>
+                                <span>0x00 (нули)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(145deg, #388e3c, #4caf50);"></div>
+                                <span>0x01 (единицы)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(145deg, #b71c1c, #d32f2f);"></div>
+                                <span>0xFF (ошибки)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs and Results Page -->
+        <div class="page" id="page-2">
+            <div class="floating-particles" id="logs-particles"></div>
+            <div class="page-content">
+                <h2 class="page-title">Логи и Результаты</h2>
+                
+                <div class="test-results">
+                    <h3>Результаты теста:</h3>
+                    <div class="test-log" id="testLog">Тест не запускался. Нажмите "Тестировать" для начала проверки памяти.</div>
+                </div>
+                
+                <footer>
+                    <p>Цифровой двойник ОЗУ с алгоритмом March C- | Реализация на JavaScript</p>
+                    <p>© 2025</p>
+                </footer>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Управление страницами
+        let currentPage = 0;
+        const totalPages = 3;
+        const pages = document.querySelectorAll('.page');
+        const navDots = document.querySelectorAll('.nav-dot');
+
+        /**
+         * Функция отображения определенной страницы прокруткой к ней
+         * @param {number} pageIndex - Индекс страницы для отображения
+         */
+        function showPage(pageIndex) {
+            if (pageIndex < 0 || pageIndex >= totalPages) return;
+
+            // Обновить текущую страницу
+            currentPage = pageIndex;
+
+            // Рассчитать позицию прокрутки для страницы
+            const windowHeight = window.innerHeight;
+            const scrollPosition = pageIndex * windowHeight;
+
+            // Прокрутить к странице с плавным поведением
+            window.scrollTo({
+                top: scrollPosition,
+                behavior: 'smooth'
+            });
+
+            // Обновить точки навигации
+            navDots.forEach((dot, index) => {
+                if (index === pageIndex) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+        }
+
+        // Функции навигации
+        /**
+         * Функция перехода к следующей странице
+         */
+        function goToNextPage() {
+            if (currentPage < totalPages - 1) {
+                currentPage = currentPage + 1;
+                showPage(currentPage);
+            }
+        }
+
+        /**
+         * Функция перехода к предыдущей странице
+         */
+        function goToPrevPage() {
+            if (currentPage > 0) {
+                currentPage = currentPage - 1;
+                showPage(currentPage);
+            }
+        }
+
+        // Обработчики событий для точек навигации
+        navDots.forEach((dot, index) => {
+            dot.addEventListener('click', () => {
+                showPage(index);
+            });
+        });
+
+        // Навигация колесом мыши для перелистывания страниц
+        let isScrolling = false;
+        let lastScrollTime = 0;
+
+        document.addEventListener('wheel', (e) => {
+            e.preventDefault(); // Предотвратить обычную прокрутку
+            const now = Date.now();
+
+            // Разрешить навигацию только каждые 800мс для предотвращения множественных срабатываний
+            if (now - lastScrollTime < 800 || isScrolling) {
+                return;
+            }
+
+            isScrolling = true;
+            lastScrollTime = now;
+
+            if (e.deltaY > 0) {
+                // Прокрутка вниз - переход к следующей странице
+                goToNextPage();
+            } else if (e.deltaY < 0) {
+                // Прокрутка вверх - переход к предыдущей странице
+                goToPrevPage();
+            }
+
+            // Сбросить флаг прокрутки после задержки
+            setTimeout(() => {
+                isScrolling = false;
+            }, 800); // Соответствует продолжительности прокрутки
+        }, { passive: false });
+
+        // Свайп для мобильных устройств
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        document.addEventListener('touchstart', e => {
+            touchStartY = e.changedTouches[0].screenY;
+        });
+
+        document.addEventListener('touchend', e => {
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        });
+
+        /**
+         * Функция обработки свайпа
+         */
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = touchStartY - touchEndY;
+
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    // Свайп вверх - переход к следующей странице
+                    goToNextPage();
+                } else {
+                    // Свайп вниз - переход к предыдущей странице
+                    goToPrevPage();
+                }
+            }
+        }
+
+
+        // Update active dot on scroll - disabled to prevent interference with navigation
+        /*
+        let ticking = false;
+        let lastScrollTime = 0;
+
+        function updateActiveDot() {
+            const now = Date.now();
+            // Only update every 100ms to prevent excessive updates
+            if (now - lastScrollTime < 100) {
+                ticking = false;
+                return;
+            }
+
+            const scrollPosition = window.scrollY;
+            const windowHeight = window.innerHeight;
+            const pageIndex = Math.floor(scrollPosition / windowHeight);
+
+            if (pageIndex >= 0 && pageIndex < totalPages) {
+                currentPage = pageIndex;
+
+                navDots.forEach((dot, index) => {
+                    if (index === pageIndex) {
+                        dot.classList.add('active');
+                    } else {
+                        dot.classList.remove('active');
+                    }
+                });
+            }
+
+            lastScrollTime = now;
+            ticking = false;
+        }
+
+        function requestTick() {
+            if (!ticking) {
+                requestAnimationFrame(updateActiveDot);
+                ticking = true;
+            }
+        }
+
+        window.addEventListener('scroll', requestTick);
+        */
+
+        /**
+         * Класс, представляющий цифровой двойник оперативной памяти (RAM) с реализацией алгоритма тестирования March C-
+         */
+        class DigitalTwinRAM {
+          /**
+           * Конструктор класса DigitalTwinRAM
+           * @param {number} size - Размер памяти в байтах (максимум 256)
+           */
+          constructor(size = 256) {
+            // Инициализация RAM с заданным размером (в байтах), максимум 256
+            const actualSize = Math.min(size, 256);
+            this.memory = new Array(actualSize).fill(0);
+            this.size = actualSize;
+            this.testLog = [];
+
+            // Инициализация состояния цифрового двойника
+            this.status = 'initialized';
+            this.timestamp = Date.now();
+          }
+
+          /**
+           * Чтение значения из определенного адреса памяти
+           * @param {number} address - Адрес памяти для чтения
+           * @returns {number} - Значение по указанному адресу
+           */
+          read(address) {
+            if (address >= 0 && address < this.size) {
+              return this.memory[address];
+            } else {
+              throw new Error(`Address ${address} out of bounds`);
+            }
+          }
+
+          /**
+           * Запись значения в определенный адрес памяти
+           * @param {number} address - Адрес памяти для записи
+           * @param {number} value - Значение для записи
+           * @returns {boolean} - true, если запись успешна
+           */
+          write(address, value) {
+            if (address >= 0 && address < this.size) {
+              this.memory[address] = value & 0xFF; // Обеспечиваем хранение только 8 бит
+              return true;
+            } else {
+              throw new Error(`Address ${address} out of bounds`);
+            }
+          }
+
+          /**
+           * Заполнение памяти определенным шаблоном
+           * @param {number} pattern - Шаблон для заполнения
+           * @param {number} start - Начальный адрес (по умолчанию 0)
+           * @param {number} end - Конечный адрес (по умолчанию size-1)
+           */
+          fill(pattern, start = 0, end = this.size - 1) {
+            const actualEnd = Math.min(end, this.size - 1, 255);
+            for (let i = start; i <= actualEnd; i++) {
+              this.memory[i] = pattern & 0xFF;
+            }
+          }
+
+          /**
+           * Заполнение памяти адресами в качестве значений (для отладки)
+           */
+          fillWithAddresses() {
+            for (let i = 0; i < this.size; i++) {
+              this.memory[i] = i & 0xFF;
+            }
+          }
+
+          /**
+           * Получение содержимого памяти в формате строки
+           * @param {number} start - Начальный адрес (по умолчанию 0)
+           * @param {number} length - Длина дампа (по умолчанию 16)
+           * @returns {string} - Содержимое памяти в формате строки
+           */
+          getMemoryDump(start = 0, length = 16) {
+            const end = Math.min(start + length, this.size);
+            let dump = '';
+            for (let i = start; i < end; i++) {
+              dump += `0x${i.toString(16)}: 0x${this.memory[i].toString(16).padStart(2, '0')} `;
+              if ((i - start + 1) % 8 === 0) dump += '\n';
+            }
+            return dump;
+          }
+
+          /**
+           * Алгоритм тестирования памяти March C-
+           * Реализует классический алгоритм March C-, который включает:
+           * 1. ↑(w0): Инициализация всей памяти нулями (восходящий проход)
+           * 2. ↑(r0,w1,r1): Восходящий проход - чтение 0, запись 1, чтение 1
+           * 3. ↓(r1,w0,r0): Нисходящий проход - чтение 1, запись 0, чтение 0
+           * 4. ↓(r0,w1,r1): Нисходящий проход - чтение 0, запись 1, чтение 1
+           * 5. ↑(r1,w0,r0): Восходящий проход - чтение 1, запись 0, чтение 0 (финальный)
+           * @returns {Promise<Object>} - Результат тестирования
+           */
+          async marchCTest() {
+            console.log('Starting March C- memory test...');
+            this.status = 'testing';
+            this.testLog = []; // Очистка предыдущего лога теста
+
+            let errorCount = 0;
+            const startTime = Date.now();
+
+            // Уведомление о начале теста
+            this.logTestStep('Starting March C- test sequence');
+
+            // Шаг 1: ↑(w0) - Запись 0 во все ячейки (инициализация)
+            this.logTestStep('Step 1: Writing 0 to all cells (↑w0)');
+            this.fill(0);
+            updateVisualization();  // Немедленное обновление дисплея
+
+            // Добавление задержки для визуализации инициализации
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // Шаг 2: ↑(r0,w1,r1) - Восходящий проход: чтение 0, запись 1, чтение 1
+            this.logTestStep('Step 2: Ascending pass (↑r0,w1,r1)');
+            for (let addr = 0; addr < this.size; addr++) {
+              // Подсветка текущей обрабатываемой ячейки оранжевым цветом на 100мс
+              highlightCell(addr, 'testing');
+
+              // Краткая пауза для отображения подсветки
+              await new Promise(resolve => setTimeout(resolve, 100));
+
+              // Чтение 0 (должно быть 0 из шага 1)
+              const val1 = this.read(addr);
+              if (val1 !== 0) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 0, получено ${val1}`);
+                errorCount++;
+              }
+
+              // Запись 1
+              this.write(addr, 1);
+
+              // Обновление визуализации для отображения записи
+              updateVisualization();
+
+              // Чтение 1
+              const val2 = this.read(addr);
+              if (val2 !== 1) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 1, получено ${val2}`);
+                errorCount++;
+              }
+
+              // Удаление подсветки после обработки
+              highlightCell(addr, 'tested');
+
+              // Добавление задержки для визуализации каждой операции
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            // Шаг 3: ↓(r1,w0,r0) - Нисходящий проход: чтение 1, запись 0, чтение 0
+            this.logTestStep('Step 3: Descending pass (↓r1,w0,r0)');
+            for (let addr = this.size - 1; addr >= 0; addr--) {
+              // Подсветка текущей обрабатываемой ячейки оранжевым цветом на 100мс
+              highlightCell(addr, 'testing');
+
+              // Краткая пауза для отображения подсветки
+              await new Promise(resolve => setTimeout(resolve, 100));
+
+              // Чтение 1 (должно быть 1 из шага 2)
+              const val1 = this.read(addr);
+              if (val1 !== 1) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 1, получено ${val1}`);
+                errorCount++;
+              }
+
+              // Запись 0
+              this.write(addr, 0);
+
+              // Обновление визуализации для отображения записи
+              updateVisualization();
+
+              // Чтение 0
+              const val2 = this.read(addr);
+              if (val2 !== 0) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 0, получено ${val2}`);
+                errorCount++;
+              }
+
+              // Удаление подсветки после обработки
+              highlightCell(addr, 'tested');
+
+              // Добавление задержки для визуализации каждой операции
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            // Шаг 4: ↓(r0,w1,r1) - Нисходящий проход: чтение 0, запись 1, чтение 1
+            this.logTestStep('Step 4: Descending pass (↓r0,w1,r1)');
+            for (let addr = this.size - 1; addr >= 0; addr--) {
+              // Подсветка текущей обрабатываемой ячейки оранжевым цветом на 100мс
+              highlightCell(addr, 'testing');
+
+              // Краткая пауза для отображения подсветки
+              await new Promise(resolve => setTimeout(resolve, 100));
+
+              // Чтение 0 (должно быть 0 из шага 3)
+              const val1 = this.read(addr);
+              if (val1 !== 0) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 0, получено ${val1}`);
+                errorCount++;
+              }
+
+              // Запись 1
+              this.write(addr, 1);
+
+              // Обновление визуализации для отображения записи
+              updateVisualization();
+
+              // Чтение 1
+              const val2 = this.read(addr);
+              if (val2 !== 1) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 1, получено ${val2}`);
+                errorCount++;
+              }
+
+              // Удаление подсветки после обработки
+              highlightCell(addr, 'tested');
+
+              // Добавление задержки для визуализации каждой операции
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            // Шаг 5: ↑(r1,w0,r0) - Восходящий проход: чтение 1, запись 0, чтение 0 (финальный)
+            this.logTestStep('Step 5: Ascending pass (↑r1,w0,r0) - Final verification');
+            for (let addr = 0; addr < this.size; addr++) {
+              // Подсветка текущей обрабатываемой ячейки оранжевым цветом на 100мс
+              highlightCell(addr, 'testing');
+
+              // Краткая пауза для отображения подсветки
+              await new Promise(resolve => setTimeout(resolve, 100));
+
+              // Чтение 1 (должно быть 1 из шага 4)
+              const val1 = this.read(addr);
+              if (val1 !== 1) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 1, получено ${val1}`);
+                errorCount++;
+              }
+
+              // Запись 0
+              this.write(addr, 0);
+
+              // Обновление визуализации для отображения записи
+              updateVisualization();
+
+              // Чтение 0
+              const val2 = this.read(addr);
+              if (val2 !== 0) {
+                this.logError(`Ошибка по адресу 0x${addr.toString(16)}: Ожидалось 0, получено ${val2}`);
+                errorCount++;
+              }
+
+              // Удаление подсветки после обработки
+              highlightCell(addr, 'tested');
+
+              // Добавление задержки для визуализации каждой операции
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            // Очистка всех подсветок после завершения теста
+            clearHighlights();
+
+            // Тест завершен
+            const endTime = Date.now();
+            this.status = 'tested';
+            this.timestamp = Date.now();
+
+            const result = {
+              passed: errorCount === 0,
+              errorCount: errorCount,
+              duration: endTime - startTime,
+              testSteps: [...this.testLog]
+            };
+
+            console.log(`March C- test completed in ${result.duration}ms`);
+            console.log(`Errors found: ${result.errorCount}`);
+            console.log(`Test passed: ${result.passed ? 'YES' : 'NO'}`);
+
+            return result;
+          }
+
+          /**
+           * Логирование шага теста
+           * @param {string} stepDescription - Описание шага теста
+           */
+          logTestStep(stepDescription) {
+            this.testLog.push({
+              type: 'step',
+              description: stepDescription,
+              timestamp: Date.now()
+            });
+          }
+
+          /**
+           * Логирование ошибки во время теста
+           * @param {string} errorDescription - Описание ошибки
+           */
+          logError(errorDescription) {
+            this.testLog.push({
+              type: 'error',
+              description: errorDescription,
+              timestamp: Date.now()
+            });
+          }
+
+          /**
+           * Получение текущего статуса цифрового двойника
+           * @returns {Object} - Объект с информацией о статусе
+           */
+          getStatus() {
+            return {
+              status: this.status,
+              size: this.size,
+              timestamp: this.timestamp,
+              errorCount: this.testLog.filter(log => log.type === 'error').length
+            };
+          }
+
+          /**
+           * Сброс цифрового двойника в начальное состояние
+           */
+          reset() {
+            this.memory.fill(0);
+            this.status = 'initialized';
+            this.timestamp = Date.now();
+            this.testLog = [];
+            console.log('Digital Twin RAM has been reset');
+          }
+
+          /**
+           * Симуляция сбоя памяти по определенному адресу
+           * @param {number} address - Адрес для симуляции сбоя
+           * @param {number} failureValue - Значение сбоя
+           */
+          simulateFailure(address, failureValue) {
+            if (address >= 0 && address < this.size) {
+              // Изменение значения непосредственно в памяти для симуляции аппаратного сбоя
+              this.memory[address] = failureValue & 0xFF;
+              console.log(`Симуляция сбоя по адресу 0x${address.toString(16)}, значение установлено в 0x${(failureValue & 0xFF).toString(16)}`);
+            } else {
+              throw new Error(`Адрес ${address} вне диапазона для симуляции сбоя`);
+            }
+          }
+
+          /**
+           * Симуляция сбоя залипшего бита (более реалистичная симуляция сбоя)
+           * Это заставит бит постоянно залипать в состоянии 0 или 1 независимо от записи
+           * @param {number} address - Адрес для симуляции сбоя
+           * @param {number} bitPosition - Позиция бита (0-7)
+           * @param {number} stuckAt - Значение, в котором залипает бит (0 или 1)
+           */
+          simulateStuckBitFailure(address, bitPosition, stuckAt) {
+            if (address >= 0 && address < this.size) {
+              if (bitPosition < 0 || bitPosition > 7) {
+                throw new Error(`Позиция бита ${bitPosition} недействительна (должна быть 0-7)`);
+              }
+              if (stuckAt !== 0 && stuckAt !== 1) {
+                throw new Error(`Значение залипания должно быть 0 или 1`);
+              }
+
+              // Сохранение информации о залипшем бите для последующей проверки во время операций чтения/записи
+              if (!this.stuckBits) {
+                this.stuckBits = {};
+              }
+              const addrKey = `${address}:${bitPosition}`;
+              this.stuckBits[addrKey] = stuckAt;
+
+              console.log(`Симуляция залипшего бита по адресу 0x${address.toString(16)}, бит ${bitPosition}, застрял в состоянии ${stuckAt}`);
+            } else {
+              throw new Error(`Адрес ${address} вне диапазона для симуляции сбоя`);
+            }
+          }
+
+          /**
+           * Переопределение чтения для учета залипших битов
+           * @param {number} address - Адрес для чтения
+           * @returns {number} - Значение по адресу с учетом залипших битов
+           */
+          read(address) {
+            if (address >= 0 && address < this.size) {
+              let value = this.memory[address];
+
+              // Применение залипших битов, если они существуют
+              if (this.stuckBits) {
+                for (const [addrBitKey, stuckAt] of Object.entries(this.stuckBits)) {
+                  const [addr, bitPos] = addrBitKey.split(':').map(Number);
+                  if (addr === address) {
+                    if (stuckAt === 0) {
+                      value &= ~(1 << bitPos); // Принудительно установить бит в 0
+                    } else {
+                      value |= (1 << bitPos); // Принудительно установить бит в 1
+                    }
+                  }
+                }
+              }
+
+              return value;
+            } else {
+              throw new Error(`Address ${address} out of bounds`);
+            }
+          }
+
+          /**
+           * Переопределение записи для учета залипших битов
+           * @param {number} address - Адрес для записи
+           * @param {number} value - Значение для записи
+           * @returns {boolean} - true, если запись успешна
+           */
+          write(address, value) {
+            if (address >= 0 && address < this.size) {
+              // Применение залипших битов при записи
+              if (this.stuckBits) {
+                for (const [addrBitKey, stuckAt] of Object.entries(this.stuckBits)) {
+                  const [addr, bitPos] = addrBitKey.split(':').map(Number);
+                  if (addr === address) {
+                    if (stuckAt === 0) {
+                      value &= ~(1 << bitPos); // Принудительно установить бит в 0
+                    } else {
+                      value |= (1 << bitPos); // Принудительно установить бит в 1
+                    }
+                  }
+                }
+              }
+
+              this.memory[address] = value & 0xFF; // Обеспечиваем хранение только 8 бит
+              return true;
+            } else {
+              throw new Error(`Address ${address} out of bounds`);
+            }
+          }
+        }
+
+        // DOM elements
+        const memoryGrid = document.getElementById('memoryGrid');
+        const statusPanel = document.getElementById('statusPanel');
+        const testLog = document.getElementById('testLog');
+        const startAddrInput = document.getElementById('startAddr');
+        const endAddrInput = document.getElementById('endAddr');
+        const memorySizeInput = document.getElementById('memorySize');
+
+        // Initialize RAM digital twin
+        let ram = new DigitalTwinRAM(Math.min(parseInt(memorySizeInput.value), 256)); // Initialize with user-defined size, max 256
+
+        // Test state variable
+        let isTesting = false;
+
+        // Функция обновления визуализации памяти
+        function updateVisualization() {
+            // Обновляем только если мы на странице визуализации
+            if (currentPage !== 1) return;
+
+            const memorySize = Math.min(parseInt(memorySizeInput.value), 256);
+            const startAddr = Math.min(parseInt(startAddrInput.value) || 0, 255);
+            const endAddr = Math.min(parseInt(endAddrInput.value) || (memorySize - 1), 255); // Используем полный размер памяти, если не указан конечный адрес
+
+            // Убедиться, что конечный адрес не превышает размер памяти
+            const displayEndAddr = Math.min(endAddr, memorySize - 1, 255);
+
+            // Рассчитать количество ячеек для отображения
+            const numCells = displayEndAddr - startAddr + 1;
+
+            // Определить количество строк на основе количества ячеек
+            let numRows;
+            if (numCells >= 128) {
+                numRows = 8;
+            } else if (numCells >= 32) {
+                numRows = 4;
+            } else if (numCells >= 9) {
+                numRows = 2;
+            } else {
+                numRows = 1;
+            }
+
+            // Рассчитать количество столбцов на основе количества ячеек и строк
+            const numCols = Math.ceil(numCells / numRows);
+
+            // Обновить макет сетки на основе рассчитанного количества строк и столбцов
+            memoryGrid.style.gridTemplateColumns = `repeat(${numCols}, 1fr)`;
+            memoryGrid.style.gridAutoRows = `minmax(45px, auto)`;
+
+            // Проверить, нужно ли перестроить сетку или просто обновить существующие ячейки
+            const existingCells = memoryGrid.querySelectorAll('.memory-cell');
+            const requiredCells = displayEndAddr - startAddr + 1;
+
+            if (existingCells.length !== requiredCells) {
+                // Если количество ячеек изменилось, перестроить сетку
+                memoryGrid.innerHTML = '';
+
+                for (let i = startAddr; i <= displayEndAddr; i++) {
+                    const addr = i;
+                    const cell = document.createElement('div');
+                    cell.className = 'memory-cell';
+                    cell.setAttribute('data-addr', addr);
+
+                    // Установить содержимое и класс ячейки на основе значения
+                    const value = ram.read(addr);
+                    cell.textContent = value.toString(16).toUpperCase().padStart(2, '0');
+
+                    // Проверить, есть ли у этого адреса сбой залипшего бита
+                    let errorInfo = '';
+                    if (ram.stuckBits) {
+                        for (const [addrBitKey, stuckAt] of Object.entries(ram.stuckBits)) {
+                            const [storedAddr, bitPos] = addrBitKey.split(':').map(Number);
+                            if (storedAddr === addr) {
+                                errorInfo = `\nError: Stuck bit ${bitPos}, stuck at ${stuckAt}`;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Добавить информацию об адресе и ошибке в атрибут data-tooltip для стилизованной всплывающей подсказки
+                    let tooltipText = `Адрес: 0x${addr.toString(16).padStart(2, '0')}`;
+                    if (errorInfo) {
+                        tooltipText += `\nОшибка: ${errorInfo.replace('Error: ', '').replace('Stuck bit', 'Залипший бит').replace('stuck at', 'застрял в состоянии')}`;
+                    }
+                    cell.setAttribute('data-tooltip', tooltipText);
+
+                    // Проверить, есть ли у этого адреса сбой залипшего бита
+                    let hasError = false;
+                    if (ram.stuckBits) {
+                        for (const [addrBitKey, stuckAt] of Object.entries(ram.stuckBits)) {
+                            const [storedAddr, bitPos] = addrBitKey.split(':').map(Number);
+                            if (storedAddr === addr) {
+                                hasError = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Применить цвет на основе значения
+                    if (hasError) {
+                        cell.classList.add('value-error');
+                    } else if (value === 0) {
+                        cell.classList.add('value-0');
+                    } else if (value === 1) {
+                        cell.classList.add('value-1');
+                    } else if (value === 255) {
+                        cell.classList.add('value-255');
+                    } else {
+                        // Для других значений создать градиент на основе значения
+                        const intensity = Math.floor(255 * value / 255);
+                        cell.style.backgroundColor = `rgb(${Math.floor(50 + intensity/3)}, ${Math.floor(50 + intensity/2)}, ${Math.floor(100 + intensity/2)})`;
+                        cell.style.color = '#fff';
+                    }
+
+                    memoryGrid.appendChild(cell);
+                }
+            } else {
+                // Если количество ячеек одинаково, просто обновить значения существующих ячеек
+                for (let i = 0; i < existingCells.length; i++) {
+                    const addr = startAddr + i;
+                    const cell = existingCells[i];
+                    const value = ram.read(addr);
+
+                    // Обновить содержимое ячейки
+                    cell.textContent = value.toString(16).toUpperCase().padStart(2, '0');
+
+                    // Проверить, есть ли у этого адреса сбой залипшего бита
+                    let errorInfo = '';
+                    if (ram.stuckBits) {
+                        for (const [addrBitKey, stuckAt] of Object.entries(ram.stuckBits)) {
+                            const [storedAddr, bitPos] = addrBitKey.split(':').map(Number);
+                            if (storedAddr === addr) {
+                                errorInfo = `\nError: Stuck bit ${bitPos}, stuck at ${stuckAt}`;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Обновить информацию об адресе и ошибке в атрибуте data-tooltip
+                    let tooltipText = `Адрес: 0x${addr.toString(16).padStart(2, '0')}`;
+                    if (errorInfo) {
+                        tooltipText += `\nОшибка: ${errorInfo.replace('Error: ', '').replace('Stuck bit', 'Залипший бит').replace('stuck at', 'застрял в состоянии')}`;
+                    }
+                    cell.setAttribute('data-tooltip', tooltipText);
+
+                    // Проверить, есть ли у этого адреса сбой залипшего бита
+                    let hasError = false;
+                    if (ram.stuckBits) {
+                        for (const [addrBitKey, stuckAt] of Object.entries(ram.stuckBits)) {
+                            const [storedAddr, bitPos] = addrBitKey.split(':').map(Number);
+                            if (storedAddr === addr) {
+                                hasError = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Сначала удалить все классы значений
+                    cell.classList.remove('value-0', 'value-1', 'value-255', 'value-error');
+
+                    // Применить цвет на основе значения
+                    if (hasError) {
+                        cell.classList.add('value-error');
+                    } else if (value === 0) {
+                        cell.classList.add('value-0');
+                    } else if (value === 1) {
+                        cell.classList.add('value-1');
+                    } else if (value === 255) {
+                        cell.classList.add('value-255');
+                    } else {
+                        // Для других значений создать градиент на основе значения
+                        const intensity = Math.floor(255 * value / 255);
+                        cell.style.backgroundColor = `rgb(${Math.floor(50 + intensity/3)}, ${Math.floor(50 + intensity/2)}, ${Math.floor(100 + intensity/2)})`;
+                        cell.style.color = '#fff';
+                    }
+                }
+            }
+
+            // Сделать ячейки квадратными после их добавления или обновления в сетке
+            setTimeout(() => {
+                const cells = memoryGrid.querySelectorAll('.memory-cell');
+                cells.forEach(cell => {
+                    // Получить вычисленную ширину ячейки
+                    const computedStyle = window.getComputedStyle(cell);
+                    const width = parseFloat(computedStyle.width);
+                    // Установить высоту равной ширине, чтобы сделать квадрат
+                    cell.style.height = `${width}px`;
+                });
+            }, 0);
+
+            // Обновить панель статуса
+            const status = ram.getStatus();
+            statusPanel.innerHTML = `
+                <div class="status-text">
+                    <span class="status-indicator ${status.status === 'tested' && status.errorCount > 0 ? 'status-inactive' : 'status-active'}"></span>
+                    Статус: ${status.status} |
+                    Размер: ${status.size} байт |
+                    Время: ${new Date(status.timestamp).toLocaleTimeString()} |
+                    Ошибок в логе: ${status.errorCount}
+                </div>
+            `;
+
+            // Обновить класс панели статуса на основе статуса
+            statusPanel.className = 'status-panel';
+            if (status.status === 'tested') {
+                statusPanel.classList.add(status.errorCount > 0 ? 'status-error' : 'status-ok');
+            }
+        }
+
+        /**
+         * Функция подсветки ячейки во время алгоритма March C-
+         * @param {number} address - Адрес ячейки для подсветки
+         * @param {string} state - Состояние подсветки ('processing', 'processed', 'testing', 'tested')
+         */
+        function highlightCell(address, state) {
+          // Подсвечиваем только если мы на странице визуализации
+          if (currentPage !== 1) return;
+
+          const cell = document.querySelector(`.memory-cell[data-addr="${address}"]`);
+          if (cell) {
+            // Удалить все существующие классы подсветки
+            cell.classList.remove('processing', 'processed', 'testing', 'tested');
+
+            // Добавить новый класс подсветки, если он предоставлен
+            if (state === 'processing') {
+              cell.classList.add('processing');
+            } else if (state === 'processed') {
+              cell.classList.add('processed');
+            } else if (state === 'testing') {
+              cell.classList.add('testing');
+            } else if (state === 'tested') {
+              cell.classList.add('tested');
+            }
+          }
+        }
+
+        /**
+         * Функция очистки всех подсветок ячеек
+         */
+        function clearHighlights() {
+          // Очищаем только если мы на странице визуализации
+          if (currentPage !== 1) return;
+
+          const cells = document.querySelectorAll('.memory-cell.processing, .memory-cell.processed, .memory-cell.testing, .memory-cell.tested');
+          cells.forEach(cell => {
+            cell.classList.remove('processing', 'processed', 'testing', 'tested');
+          });
+        }
+
+        // Инициализация UI
+        showPage(0); // Начать с первой страницы
+
+        // Обработчики событий
+        /**
+         * Обработчик события для кнопки инициализации ОЗУ
+         */
+        document.getElementById('initBtn').addEventListener('click', () => {
+            if (isTesting) return; // Не разрешать действие во время тестирования
+
+            ram = new DigitalTwinRAM(Math.min(parseInt(memorySizeInput.value), 256));
+            ram.reset(); // Сброс в начальное состояние
+            updateVisualization();
+            testLog.textContent = 'RAM инициализирован заново.';
+        });
+
+        /**
+         * Обработчик события для кнопки заполнения нулями
+         */
+        document.getElementById('fillZeroBtn').addEventListener('click', () => {
+            if (isTesting) return; // Не разрешать действие во время тестирования
+
+            const memorySize = Math.min(parseInt(memorySizeInput.value), 256);
+            ram.fill(0, 0, memorySize - 1);
+            updateVisualization();
+            testLog.textContent = 'Память заполнена нулями.';
+        });
+
+        /**
+         * Обработчик события для кнопки заполнения единицами
+         */
+        document.getElementById('fillOneBtn').addEventListener('click', () => {
+            if (isTesting) return; // Не разрешать действие во время тестирования
+
+            const memorySize = Math.min(parseInt(memorySizeInput.value), 256);
+            ram.fill(1, 0, memorySize - 1);
+            updateVisualization();
+            testLog.textContent = 'Память заполнена единицами.';
+        });
+
+        /**
+         * Обработчик события для кнопки тестирования (March C-)
+         */
+        document.getElementById('testBtn').addEventListener('click', async () => {
+            // Установить состояние тестирования
+            isTesting = true;
+
+            // Отключить все кнопки во время теста
+            const buttons = document.querySelectorAll('#initBtn, #fillZeroBtn, #fillOneBtn, #testBtn, #failBtn');
+            const inputs = document.querySelectorAll('#memorySize, #startAddr, #endAddr');
+
+            // Добавить класс disabled ко всем кнопкам
+            buttons.forEach(btn => {
+                btn.classList.add('disabled');
+            });
+
+            // Отключить все поля ввода
+            inputs.forEach(input => {
+                input.disabled = true;
+            });
+
+            try {
+                testLog.textContent = 'Тест March C- начат...';
+
+                // Очистить предыдущий лог теста
+                ram.testLog = [];
+
+                // Запустить тест March C-
+                const result = await ram.marchCTest();
+
+                // Отобразить результаты
+                testLog.innerHTML = `Результаты теста March C-:\n` +
+                                   `Пройден: ${result.passed ? 'ДА' : 'НЕТ'}\n` +
+                                   `Ошибок: ${result.errorCount}\n` +
+                                   `Время: ${result.duration} мс\n\n` +
+                                   'Шаги теста:\n' +
+                                   result.testSteps.map((step, idx) =>
+                                       `${idx + 1}. [${step.type.toUpperCase()}] ${step.description}`
+                                   ).join('\n');
+            } catch (error) {
+                testLog.textContent = `Ошибка во время теста: ${error.message}`;
+            } finally {
+                // Включить все кнопки
+                buttons.forEach(btn => {
+                    btn.classList.remove('disabled');
+                });
+
+                // Включить все поля ввода
+                inputs.forEach(input => {
+                    input.disabled = false;
+                });
+
+                // Сбросить состояние тестирования
+                isTesting = false;
+
+                updateVisualization();
+            }
+        });
+
+        /**
+         * Обработчик события для кнопки симуляции ошибки
+         */
+        document.getElementById('failBtn').addEventListener('click', () => {
+            if (isTesting) return; // Не разрешать действие во время тестирования
+
+            // Сгенерировать случайный адрес для симуляции сбоя
+            const memorySize = Math.min(parseInt(memorySizeInput.value), 256);
+            const randomAddr = Math.floor(Math.random() * memorySize);
+            const randomBit = Math.floor(Math.random() * 8); // 0-7
+            const randomStuckAt = Math.floor(Math.random() * 2); // 0 или 1
+
+            ram.simulateStuckBitFailure(randomAddr, randomBit, randomStuckAt);
+
+            // Обновить визуализацию для отображения сбоя
+            updateVisualization();
+
+            // Добавить анимацию к неисправной ячейке
+            const failedCells = document.querySelectorAll(`.memory-cell[data-addr="${randomAddr}"]`);
+            failedCells.forEach(cell => {
+                cell.classList.add('failure-animation');
+
+                // Удалить анимацию через 5 секунд
+                setTimeout(() => {
+                    cell.classList.remove('failure-animation');
+                }, 5000);
+            });
+
+            testLog.innerHTML = `Симуляция ошибки залипшего бита по адресу 0x${randomAddr.toString(16)}\n` +
+                               `Бит ${randomBit} застрял в состоянии ${randomStuckAt}\n` +
+                               `Ячейка мигает для обозначения сбоя`;
+        });
+
+        /**
+         * Функция валидации и форматирования числовых полей ввода для обеспечения только положительных целых чисел
+         * @param {HTMLElement} inputElement - Элемент поля ввода
+         * @param {number} defaultValue - Значение по умолчанию
+         * @param {number} maxValue - Максимальное значение
+         * @returns {number} - Проверенное значение
+         */
+        function validatePositiveInteger(inputElement, defaultValue, maxValue = Infinity) {
+            let value = parseInt(inputElement.value);
+            if (isNaN(value) || value < 1 || inputElement.value.trim() === '') {
+                value = defaultValue;
+                inputElement.value = defaultValue;
+            } else if (value > maxValue) {
+                value = maxValue;
+                inputElement.value = maxValue;
+            }
+            return value;
+        }
+
+        /**
+         * Функция валидации ввода для обеспечения только положительных целых чисел в пределах ограничений
+         * @param {HTMLElement} inputElement - Элемент поля ввода
+         * @param {number} maxValue - Максимальное значение
+         */
+        function validateInput(inputElement, maxValue) {
+            inputElement.addEventListener('input', function(e) {
+                // Удалить все нецифровые символы
+                let value = e.target.value;
+                value = value.replace(/[^0-9]/g, '');
+
+                // Обновить значение ввода
+                e.target.value = value;
+
+                // Если значение превышает максимум, ограничить его
+                const numValue = parseInt(value) || 0;
+                if (numValue > maxValue) {
+                    e.target.value = maxValue;
+                }
+            });
+
+            // Предотвратить ввод нецифровых символов с клавиатуры
+            inputElement.addEventListener('keypress', function(e) {
+                // Разрешить: backspace, delete, tab, escape, enter и числа
+                if ([46, 8, 9, 27, 13].indexOf(e.keyCode) !== -1 ||
+                    // Разрешить: Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+X
+                    (e.keyCode === 65 && e.ctrlKey === true) ||
+                    (e.keyCode === 67 && e.ctrlKey === true) ||
+                    (e.keyCode === 86 && e.ctrlKey === true) ||
+                    (e.keyCode === 88 && e.ctrlKey === true)) {
+                    return;
+                }
+                // Убедиться, что это число, и остановить нажатие клавиши
+                if ((e.shiftKey || (e.keyCode < 48 || e.keyCode > 57)) && (e.keyCode < 96 || e.keyCode > 105)) {
+                    e.preventDefault();
+                }
+            });
+
+            // Предотвратить вставку нецифровых значений
+            inputElement.addEventListener('paste', function(e) {
+                e.preventDefault();
+                const paste = (e.clipboardData || window.clipboardData).getData('text');
+                const numericValue = paste.replace(/[^0-9]/g, '');
+                if (numericValue) {
+                    const maxValue = parseInt(this.max) || 256; // По умолчанию 256, если максимум не указан
+                    const limitedValue = Math.min(parseInt(numericValue) || 0, maxValue);
+                    this.value = limitedValue;
+                }
+            });
+
+            // Проверить при потере фокуса, чтобы убедиться, что окончательное значение в пределах границ
+            inputElement.addEventListener('blur', function() {
+                let value = parseInt(this.value);
+                if (isNaN(value) || value < 0) {
+                    value = 0;
+                }
+                if (value > maxValue) {
+                    value = maxValue;
+                }
+                this.value = value;
+            });
+        }
+
+        // Обновить визуализацию при изменении элементов управления
+        // Применить проверку к полям ввода с правильными ограничениями
+        validateInput(memorySizeInput, 256);  // Максимум 256 для размера памяти
+        validateInput(startAddrInput, 255);   // Максимум 255 для адресов
+        validateInput(endAddrInput, 255);     // Максимум 255 для адресов
+
+        /**
+         * Обработчик изменения размера памяти
+         */
+        memorySizeInput.addEventListener('change', () => {
+            if (isTesting) return; // Не разрешать изменения во время тестирования
+
+            const validatedSize = validatePositiveInteger(memorySizeInput, 256, 256);
+            memorySizeInput.value = validatedSize;
+
+            // Переинициализировать RAM с новым размером
+            ram = new DigitalTwinRAM(validatedSize);
+
+            updateVisualization();
+        });
+
+        /**
+         * Обработчик изменения начального адреса
+         */
+        startAddrInput.addEventListener('change', () => {
+            if (isTesting) return; // Не разрешать изменения во время тестирования
+
+            const validatedAddr = validatePositiveInteger(startAddrInput, 0, 255);
+            startAddrInput.value = validatedAddr;
+            updateVisualization();
+        });
+
+        /**
+         * Обработчик изменения конечного адреса
+         */
+        endAddrInput.addEventListener('change', () => {
+            if (isTesting) return; // Не разрешать изменения во время тестирования
+
+            const validatedAddr = validatePositiveInteger(endAddrInput, 127, 255);
+            endAddrInput.value = validatedAddr;
+            updateVisualization();
+        });
+
+        /**
+         * Функция создания плавающих частиц
+         * @param {string} containerId - ID контейнера для частиц
+         * @param {number} count - Количество частиц
+         */
+        function createParticles(containerId, count) {
+            const particlesContainer = document.getElementById(containerId);
+
+            for (let i = 0; i < count; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+
+                // Случайная позиция
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 100;
+                particle.style.left = `${posX}%`;
+                particle.style.top = `${posY}%`;
+
+                // Случайный размер
+                const size = Math.random() * 3 + 1;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+
+                // Случайная продолжительность анимации
+                const duration = Math.random() * 10 + 5;
+                particle.style.animationDuration = `${duration}s`;
+
+                // Случайная задержка
+                const delay = Math.random() * 5;
+                particle.style.animationDelay = `${delay}s`;
+
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Инициализировать частицы при загрузке страницы
+        window.addEventListener('load', () => {
+            createParticles('intro-particles', 30);
+            createParticles('controls-particles', 50);
+            createParticles('logs-particles', 20);
+        });
+    </script>
+</body>
+</html>

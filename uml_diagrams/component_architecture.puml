@@ -1,0 +1,49 @@
+@startuml
+!theme plain
+title Архитектура компонентов
+
+package "UI Слой" {
+  [UI Controller] as UI
+  [HTML Страницы] as HTML
+  [CSS Стили] as CSS
+}
+
+package "Логика приложения" {
+  [Digital Twin RAM] as RAM
+  [March C- Алгоритм] as MARCH
+  [Тестирование] as TEST
+}
+
+package "Визуализация" {
+  [Visualization Manager] as VM
+  [Анимации] as ANIM
+  [Цветовая схема] as COLOR
+}
+
+package "Логирование" {
+  [Test Logger] as LOGGER
+  [События] as EVENTS
+}
+
+package "Валидация" {
+  [Input Validator] as VALIDATOR
+}
+
+package "Анимации" {
+  [Particle Manager] as PARTICLES
+}
+
+UI --> RAM : управляет
+UI --> VM : обновляет
+UI --> VALIDATOR : проверяет
+RAM --> MARCH : использует
+RAM --> TEST : выполняет
+VM --> ANIM : применяет
+VM --> COLOR : использует
+VM --> PARTICLES : управляет
+RAM --> LOGGER : отправляет
+LOGGER --> EVENTS : регистрирует
+
+HTML ..> UI : предоставляет структуру
+CSS ..> VM : определяет стили
+@enduml

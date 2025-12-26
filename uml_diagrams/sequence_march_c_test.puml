@@ -1,0 +1,43 @@
+@startuml
+title Тест March C- алгоритм
+
+actor "Пользователь" as User
+participant "UIController" as UI
+participant "DigitalTwinRAM" as RAM
+participant "VisualizationManager" as VM
+participant "TestLogger" as TL
+
+User -> UI: Нажимает кнопку "Тестировать (March C-)"
+UI -> UI: Отключает кнопки (во время теста)
+UI -> RAM: Вызывает marchCTest()
+RAM -> RAM: Устанавливает статус 'testing'
+RAM -> TL: logTestStep("Starting March C- test sequence")
+RAM -> RAM: Заполняет память нулями (шаг 1)
+RAM -> VM: updateVisualization()
+RAM -> RAM: Цикл по возрастанию (шаг 2)
+RAM -> RAM: Читает 0, записывает 1, читает 1
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> RAM: Цикл по убыванию (шаг 3)
+RAM -> RAM: Читает 1, записывает 0, читает 0
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> RAM: Цикл по убыванию (шаг 4)
+RAM -> RAM: Читает 0, записывает 1, читает 1
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> RAM: Цикл по возрастанию (шаг 5)
+RAM -> RAM: Читает 1, записывает 0, читает 0
+RAM -> VM: highlightCell(addr, 'testing')
+RAM -> VM: updateVisualization()
+RAM -> VM: highlightCell(addr, 'tested')
+RAM -> VM: clearHighlights()
+RAM -> RAM: Устанавливает статус 'tested'
+RAM -> UI: Возвращает результат теста
+UI -> UI: Включает кнопки (после теста)
+UI -> TL: displayTestResults(result)
+TL -> User: Показывает результаты теста
+@enduml

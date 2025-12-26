@@ -1,0 +1,22 @@
+@startuml
+!theme plain
+title Структура проекта
+
+folder "DuplexMemory" as ROOT {
+  file "ram_digital_twin_march_c_test.html" as MAIN
+  file "README.md" as README
+  file "ARCHITECTURE.md" as ARCH
+  folder "uml_diagrams" as UML {
+    file "diagrams.puml" as PUML
+    file "README.md" as UML_README
+  }
+  folder ".vscode" as VSCODE {
+    file "settings.json" as SETTINGS
+  }
+}
+
+MAIN --> ARCH : использует архитектурные решения
+PUML --> MAIN : документирует
+README --> MAIN : описывает
+UML_README --> PUML : объясняет использование
+@enduml
